@@ -5,10 +5,10 @@ use super::*;
 /// When not `null`, the agent will call this endpoint to get configuration options for the conversation.
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 pub struct ConfigOptionsConfigurationEndpoint {
-    /// URL to call.
+    /// URL to call. Must be a publicly routable HTTPS URL without embedded credentials.
     #[serde(default)]
     pub url: String,
-    /// Object of key-value pairs sent as headers when calling the endpoint.
+    /// Object of key-value pairs sent as headers when calling the endpoint. Can't include `webhook-id`, `webhook-timestamp`, `webhook-signature`, `svix-id`, `svix-timestamp`, or `svix-signature` (case-insensitive); Phonic sets these to sign requests.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub headers: Option<HashMap<String, String>>,
     /// Timeout in milliseconds for the endpoint call.
