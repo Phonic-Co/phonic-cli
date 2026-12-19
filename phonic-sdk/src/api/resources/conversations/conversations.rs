@@ -13,7 +13,7 @@ impl ConversationsClient {
         })
     }
 
-    /// Returns conversations with optional filtering.
+    /// Returns conversations with optional filtering. Each item is the full conversation object returned by [Get conversation](/api-reference/conversations/get), including transcripts, `system_prompt` and `items`.
     ///
     /// # Arguments
     ///
@@ -21,8 +21,8 @@ impl ConversationsClient {
     /// * `external_id` - Filter by external ID to get a specific conversation.
     /// * `duration_min` - Minimum duration in seconds.
     /// * `duration_max` - Maximum duration in seconds.
-    /// * `started_at_min` - Minimum start date/time. Valid examples: `2025-04-17`, `2025-04-17T02:48:52.708Z`
-    /// * `started_at_max` - Maximum start date/time. Valid examples: `2025-04-17`, `2025-04-17T02:48:52.708Z`
+    /// * `started_at_min` - Only return conversations that started at or after this time. Accepts a UTC date (`2025-04-17`) or a UTC date-time with milliseconds (`2025-04-17T02:48:52.708Z`). UTC offsets are not supported.
+    /// * `started_at_max` - Only return conversations that started at or before this time. Accepts a UTC date (`2025-04-17`, meaning midnight at the start of that day) or a UTC date-time with milliseconds (`2025-04-17T02:48:52.708Z`). UTC offsets are not supported.
     /// * `before` - Cursor for backward pagination. Use a conversation ID from `pagination.prev_cursor` to fetch the previous page of conversations. Cannot be used with `after`.
     /// * `after` - Cursor for forward pagination. Use a conversation ID from `pagination.next_cursor` to fetch the next page of conversations. Cannot be used with `before`.
     /// * `limit` - Maximum number of conversations to return per page.
@@ -163,6 +163,46 @@ impl ConversationsClient {
                 Method::POST,
                 &format!("conversations/{}/cancel", id),
                 None,
+                None,
+                options,
+            )
+            .await
+    }
+
+    /// Sends a control message into an active conversation — the same five control
+    /// messages supported on the STS WebSocket (`add_system_message`, `generate_reply`,
+    /// `say`, `update_system_prompt`, and `update_tools_subset`). Works for WebSocket,
+    /// phone, and SIP calls alike.
+    ///
+    /// The endpoint waits up to 5 seconds for the running call to apply or reject the
+    /// message.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - The ID of the active conversation to send the control message to.
+    /// * `options` - Additional request options such as headers, timeout, etc.
+    ///
+    /// # Returns
+    ///
+    /// JSON response from the API
+    pub async fn control(
+        &self,
+        id: &str,
+        request: &ConversationControlMessage,
+        options: Option<RequestOptions>,
+    ) -> Result<ConversationsControlResponse, ApiError> {
+        let base_url = self
+            .http_client
+            .config()
+            .environment
+            .as_ref()
+            .map_or(self.http_client.base_url(), |env| env.base_url());
+        self.http_client
+            .execute_request_with_base_url(
+                base_url,
+                Method::POST,
+                &format!("conversations/{}/control", id),
+                Some(serde_json::to_value(request).map_err(ApiError::Serialization)?),
                 None,
                 options,
             )
@@ -336,7 +376,7 @@ impl ConversationsClient {
             .await
     }
 
-    /// Initiates a call to a given phone number using Phonic's Twilio account.
+    /// Initiates a call to a given phone number using Phonic's Twilio account. To call from your own phone number, use the [SIP outbound call](/api-reference/conversations/sip_outbound_call) endpoint (`/conversations/sip/outbound_call`) as described in the [SIP trunk guide](/docs/phone-numbers/using_custom_phone_numbers).
     ///
     /// # Arguments
     ///
@@ -368,7 +408,7 @@ impl ConversationsClient {
             .await
     }
 
-    /// Initiates a SIP outbound call using user-supplied SIP credentials in headers.
+    /// Places an outbound voice-agent phone call through the user's SIP trunk using the supplied SIP credentials, caller ID, destination phone number, and conversation configuration. Use only when the user requests a call to that recipient and is authorized to use the trunk and caller ID. With `dry_run` omitted or false, this contacts the recipient and may incur telephony charges; repeating a successful request may place another call. Set `dry_run` to true to validate setup without placing a call. A dry run does not verify that the recipient can be reached or test call audio.
     ///
     /// # Arguments
     ///
