@@ -13,6 +13,9 @@ pub struct UpdateProjectRequest {
     /// Maximum number of concurrent conversations allowed for this project. When `null`, the workspace `max_active_conversations` limit is used.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_active_conversations: Option<i64>,
+    /// Maximum number of conversations that can start per minute in this project. When `null`, the workspace limit is used. Cannot exceed the workspace limit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_conversation_starts_per_minute: Option<i64>,
 }
 
 impl UpdateProjectRequest {
@@ -27,6 +30,7 @@ pub struct UpdateProjectRequestBuilder {
     name: Option<String>,
     default_agent: Option<String>,
     max_active_conversations: Option<i64>,
+    max_conversation_starts_per_minute: Option<i64>,
 }
 
 impl UpdateProjectRequestBuilder {
@@ -45,12 +49,18 @@ impl UpdateProjectRequestBuilder {
         self
     }
 
+    pub fn max_conversation_starts_per_minute(mut self, value: i64) -> Self {
+        self.max_conversation_starts_per_minute = Some(value);
+        self
+    }
+
     /// Consumes the builder and constructs a [`UpdateProjectRequest`].
     pub fn build(self) -> Result<UpdateProjectRequest, BuildError> {
         Ok(UpdateProjectRequest {
             name: self.name,
             default_agent: self.default_agent,
             max_active_conversations: self.max_active_conversations,
+            max_conversation_starts_per_minute: self.max_conversation_starts_per_minute,
         })
     }
 }

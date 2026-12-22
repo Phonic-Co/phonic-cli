@@ -9,13 +9,13 @@ pub struct ConversationItemToolCallsItem {
     pub id: String,
     #[serde(default)]
     pub tool: ConversationItemToolCallsItemTool,
-    /// The integration associated with the tool, if any.
+    /// The integration action behind the tool. Only present for integration tool calls.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub integration: Option<String>,
+    pub integration: Option<ConversationItemToolCallsItemIntegration>,
     /// HTTP method for webhook tool calls.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub endpoint_method: Option<String>,
-    /// URL for webhook tool calls.
+    /// URL for webhook tool calls, as called (with any `url_path` placeholders filled in).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub endpoint_url: Option<String>,
     /// Headers for webhook tool calls.
@@ -36,6 +36,9 @@ pub struct ConversationItemToolCallsItem {
     /// Timeout in milliseconds for websocket tool calls.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tool_call_output_timeout_ms: Option<f64>,
+    /// The context the tool returned. Only present for `custom_context` tool calls.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context: Option<String>,
     /// The request body sent to the tool. Can be any JSON-serializable value.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub request_body: Option<ConversationItemToolCallsItemRequestBody>,
@@ -61,7 +64,7 @@ impl ConversationItemToolCallsItem {
 pub struct ConversationItemToolCallsItemBuilder {
     id: Option<String>,
     tool: Option<ConversationItemToolCallsItemTool>,
-    integration: Option<String>,
+    integration: Option<ConversationItemToolCallsItemIntegration>,
     endpoint_method: Option<String>,
     endpoint_url: Option<String>,
     endpoint_headers: Option<HashMap<String, Option<String>>>,
@@ -70,6 +73,7 @@ pub struct ConversationItemToolCallsItemBuilder {
     query_params: Option<HashMap<String, serde_json::Value>>,
     response_status_code: Option<f64>,
     tool_call_output_timeout_ms: Option<f64>,
+    context: Option<String>,
     request_body: Option<ConversationItemToolCallsItemRequestBody>,
     response_body: Option<HashMap<String, serde_json::Value>>,
     timed_out: Option<bool>,
@@ -87,8 +91,8 @@ impl ConversationItemToolCallsItemBuilder {
         self
     }
 
-    pub fn integration(mut self, value: impl Into<String>) -> Self {
-        self.integration = Some(value.into());
+    pub fn integration(mut self, value: ConversationItemToolCallsItemIntegration) -> Self {
+        self.integration = Some(value);
         self
     }
 
@@ -132,6 +136,11 @@ impl ConversationItemToolCallsItemBuilder {
         self
     }
 
+    pub fn context(mut self, value: impl Into<String>) -> Self {
+        self.context = Some(value.into());
+        self
+    }
+
     pub fn request_body(mut self, value: ConversationItemToolCallsItemRequestBody) -> Self {
         self.request_body = Some(value);
         self
@@ -169,6 +178,7 @@ impl ConversationItemToolCallsItemBuilder {
             query_params: self.query_params,
             response_status_code: self.response_status_code,
             tool_call_output_timeout_ms: self.tool_call_output_timeout_ms,
+            context: self.context,
             request_body: self.request_body,
             response_body: self.response_body,
             timed_out: self.timed_out,
