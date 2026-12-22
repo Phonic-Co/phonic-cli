@@ -19,6 +19,9 @@ pub struct Project {
     /// Maximum number of concurrent conversations allowed for this project. When `null`, the workspace `max_active_conversations` limit is used.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_active_conversations: Option<i64>,
+    /// Maximum number of conversations that can start per minute in this project. When `null`, the workspace limit is used.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_conversation_starts_per_minute: Option<i64>,
 }
 
 impl Project {
@@ -35,6 +38,7 @@ pub struct ProjectBuilder {
     default_agent: Option<ProjectDefaultAgent>,
     active_conversations: Option<i64>,
     max_active_conversations: Option<i64>,
+    max_conversation_starts_per_minute: Option<i64>,
 }
 
 impl ProjectBuilder {
@@ -63,6 +67,11 @@ impl ProjectBuilder {
         self
     }
 
+    pub fn max_conversation_starts_per_minute(mut self, value: i64) -> Self {
+        self.max_conversation_starts_per_minute = Some(value);
+        self
+    }
+
     /// Consumes the builder and constructs a [`Project`].
     /// This method will fail if any of the following fields are not set:
     /// - [`id`](ProjectBuilder::id)
@@ -75,6 +84,7 @@ impl ProjectBuilder {
             default_agent: self.default_agent,
             active_conversations: self.active_conversations.ok_or_else(|| BuildError::missing_field("active_conversations"))?,
             max_active_conversations: self.max_active_conversations,
+            max_conversation_starts_per_minute: self.max_conversation_starts_per_minute,
         })
     }
 }
